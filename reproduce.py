@@ -1,0 +1,67 @@
+"""Rebuild the mathematical certificates without a network or external packages."""
+from datetime import datetime, timezone
+from hashlib import sha256
+import json
+from pathlib import Path
+import argparse
+import shutil
+import subprocess
+import sys
+
+BASE = Path(__file__).resolve().parent
+CHECKS = ("compat", "branch", "fixedtime", "pilotclock", "deadline", "envelope")
+
+
+def verify(name, result):
+    checks = result.get("checks", []) if isinstance(result, dict) else []
+    if name == "compat":
+        return (len(result)==4 and result[-1]["bestCalendar"]==2
+                and result[-1]["J"]==[] and len(result[-1]["conflicts"])==8)
+    if name == "branch":
+        return len(checks)==7 and all((x["score"]<0 if x["upper"] else x["score"]>0) for x in checks)
+    if name == "fixedtime":
+        return len(checks)==22 and all((x["surplus"]<0 if x["upper"] else x["surplus"]>0) for x in checks)
+    if name == "pilotclock":
+        return [x["certifiedUpper"] for x in result]==[True,True,True,False,False]
+    if name == "deadline":
+        return result["upper"][4]["passed"] and result["lower"][5]["passed"]
+    if name == "envelope":
+        return result["sharp_erasure_instances"]==115 and result["bounds"][2]["sufficient_lock_deadline"]==65
+    return False
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--quick",action="store_true",help="Check small horizons only")
+    args=parser.parse_args()
+    if sys.flags.optimize:
+        raise SystemExit("Run Python without optimization so all assertions are active.")
+    node=shutil.which("node")
+    if not node:
+        raise SystemExit("Node.js is required.")
+    tag=datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S_%fZ")
+    work=BASE/"runs"/tag
+    work.mkdir(parents=True)
+    info={"utc":tag,"python":sys.version.split()[0],"node":subprocess.check_output(
+          [node, "--version"],text=True).strip(),"checked":{}}
+    for name in CHECKS[:1] if args.quick else CHECKS:
+        ext="py" if name=="envelope" else "cjs"
+        src=BASE/"checks"/f"check_{name}.{ext}"
+        dest=work/src.name
+        shutil.copyfile(src,dest)
+        cmd=[sys.executable,"-B",dest.name] if ext=="py" else [node,dest.name]
+        raw=subprocess.check_output(cmd,cwd=work)
+        result=json.loads(raw)
+        if not verify(name,result):
+            raise SystemExit(f"Failed consistency check for {name}")
+        target=work/f"{name}_certificate.json"
+        target.write_bytes(raw)
+        info["checked"][name]={"input_sha256":sha256(dest.read_bytes()).hexdigest(),
+                               "output_sha256":sha256(raw).hexdigest()}
+        (work/"manifest.json").write_text(json.dumps(info,indent=2)+"\n",encoding="utf-8")
+        print(f"OK {name}",flush=True)
+    print("Verified run",work.relative_to(BASE))
+
+
+if __name__=="__main__":
+    main()
