@@ -10,11 +10,20 @@ import sys
 
 BASE = Path(__file__).resolve().parent
 CHECKS = ("compat", "branch", "fixedtime", "pilotclock", "deadline", "envelope", "trigger", "robust", "matched",
-          "transfer", "increment", "gridrobust", "even")
+          "transfer", "increment", "gridrobust", "even", "compile", "complement", "clock")
 
 
 def verify(name, result):
     checks = result.get("checks", []) if isinstance(result, dict) else []
+    if name == "clock":
+        return "ALL EXACT CHECKS PASSED" in result["stdout"] and "deadline one surplus" in result["stdout"]
+    if name == "compile":
+        return (len(result["results"])==33 and result["exhaustiveChecks"]==92394
+                and result["nominalWorstRevisions"]==[1,2,2,2,4,3,2,4,4,4,5])
+    if name == "complement":
+        return (len(result)==4 and result[0]["menusChecked"]==16
+                and all(row["cases"][0][key]["cross"]>0 for row in result[:2] for key in ("fixed","optimized"))
+                and result[2]["cases"][0]["optimized"]["cross"]<0)
     if name == "transfer":
         return len(result)==5 and all(len(case["targets"])==2 for case in result)
     if name == "increment":
@@ -61,13 +70,13 @@ def main():
     info={"utc":tag,"python":sys.version.split()[0],"node":subprocess.check_output(
           [node, "--version"],text=True).strip(),"checked":{}}
     for name in CHECKS[:1] if args.quick else CHECKS:
-        ext="py" if name in ("envelope","matched","robust","increment","gridrobust","even") else "cjs"
+        ext="py" if name in ("envelope","matched","robust","increment","gridrobust","even","clock") else "cjs"
         src=BASE/"checks"/f"check_{name}.{ext}"
         dest=work/src.name
         shutil.copyfile(src,dest)
         cmd=[sys.executable,"-B",dest.name] if ext=="py" else [node,dest.name]
         raw=subprocess.check_output(cmd,cwd=work)
-        if name in ("robust","gridrobust","even","increment"):
+        if name in ("robust","gridrobust","even","increment","clock"):
             raw=json.dumps({"stdout":raw.decode("utf-8")},indent=2).encode("utf-8")
         result=json.loads(raw)
         if not verify(name,result):
