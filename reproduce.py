@@ -10,10 +10,22 @@ import sys
 
 BASE = Path(__file__).resolve().parent
 CHECKS = ("compat", "branch", "fixedtime", "pilotclock", "deadline", "envelope", "trigger", "robust", "matched",
-          "transfer", "increment", "gridrobust", "even", "compile", "complement", "clock", "phase", "interior", "mix", "cache", "frontier", "twobatch", "joint")
+          "transfer", "increment", "gridrobust", "even", "compile", "complement", "clock", "phase", "interior", "mix", "cache", "frontier", "twobatch", "joint",
+          "blocks", "timing", "blind")
 
 
 def verify(name, result):
+    if name=="blocks":
+        return ([x["H"] for x in result]==list(range(3,11))
+                and all(x["k1"]["size"]==2*x["H"] for x in result)
+                and all(x["all"]["size"]==2**x["H"] for x in result)
+                and result[-1]["k2"]["size"]==92
+                and result[-1]["k2"]["one"]["maxSavingVsOne"]<0.00072
+                and result[-1]["k1"]["one"]["maxSavingVsOne"]<0.0055)
+    if name=="timing":
+        return "715 finite laws, 148 unmatched calendars" in result["stdout"]
+    if name=="blind":
+        return "Relative losses 0.49073" in result["stdout"] and "240 discordances" in result["stdout"]
     checks = result.get("checks", []) if isinstance(result, dict) else []
     if name == "joint":
         return (len(result)==8 and result[-1]["H"]==10
@@ -88,13 +100,17 @@ def main():
     info={"utc":tag,"python":sys.version.split()[0],"node":subprocess.check_output(
           [node, "--version"],text=True).strip(),"checked":{}}
     for name in CHECKS[:1] if args.quick else CHECKS:
-        ext="py" if name in ("envelope","matched","robust","increment","gridrobust","even","clock","interior","mix","cache") else "cjs"
+        ext="py" if name in ("envelope","matched","robust","increment","gridrobust","even","clock","interior","mix","cache","timing","blind") else "cjs"
         src=BASE/"checks"/f"check_{name}.{ext}"
         dest=work/src.name
         shutil.copyfile(src,dest)
+        if name=="blocks":
+            helper=BASE/"checks"/"check_joint.cjs"
+            if sha256(helper.read_bytes()).hexdigest()!=info["checked"]["joint"]["input_sha256"]:
+                raise SystemExit("Unexpected change to joint helper during run")
         cmd=[sys.executable,"-B",dest.name] if ext=="py" else [node,dest.name]
         raw=subprocess.check_output(cmd,cwd=work)
-        if name in ("robust","gridrobust","even","increment","clock","interior","mix","cache"):
+        if name in ("robust","gridrobust","even","increment","clock","interior","mix","cache","timing","blind"):
             raw=json.dumps({"stdout":raw.decode("utf-8")},indent=2).encode("utf-8")
         result=json.loads(raw)
         if not verify(name,result):

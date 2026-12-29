@@ -1,7 +1,7 @@
 "use strict";
 // Composite 3x3 family with identical distributions for every one-arm run and every two-call experiment.
 // Does not generate outcomes. Run with node check_joint.cjs.
-function joint(H,upper,lower) {
+function joint(H,upper,lower,audit=null) {
   const scale=10n**32n,ERR=328n, D=3600n*20n**BigInt(H);
   const must=(ok,msg)=>{if(!ok) throw new Error(msg)};
   must(H<=14&&H>=3,"horizon");
@@ -156,6 +156,7 @@ function joint(H,upper,lower) {
     return {lo:Number(lo)/Number(scale),hi:Number(hi)/Number(scale),
       certLo:(lo-1n).toString(),certHi:hi.toString()};
   }
+  if(audit)return audit({H,upper,lower,order,root,plus,better,maximize,free,stopReport});
   const out={H,upper,lower,free:stopReport(maximize(free))};
   for(let i=0;i<=2;i++)out["b"+i]=stopReport(maximize(p=>revisions(i,p)));
   out.preset=stopReport(maximize(p=>dateOrHit(p,false)));
@@ -194,5 +195,7 @@ function check(){
   }
   return out;
 }
-if(typeof module!=="undefined"&&require.main===module)
-  console.log(JSON.stringify(check(),null,2));
+if(typeof module!=="undefined"){
+  module.exports={joint};
+  if(require.main===module)console.log(JSON.stringify(check(),null,2));
+}
