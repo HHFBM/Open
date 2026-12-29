@@ -10,11 +10,15 @@ import sys
 
 BASE = Path(__file__).resolve().parent
 CHECKS = ("compat", "branch", "fixedtime", "pilotclock", "deadline", "envelope", "trigger", "robust", "matched",
-          "transfer", "increment", "gridrobust", "even", "compile", "complement", "clock", "phase", "interior", "mix", "cache", "frontier", "twobatch")
+          "transfer", "increment", "gridrobust", "even", "compile", "complement", "clock", "phase", "interior", "mix", "cache", "frontier", "twobatch", "joint")
 
 
 def verify(name, result):
     checks = result.get("checks", []) if isinstance(result, dict) else []
+    if name == "joint":
+        return (len(result)==8 and result[-1]["H"]==10
+                and result[-1]["b0"]["savingFraction"][0]>0.05
+                and result[-1]["b1"]["savingFraction"][1]<0.01)
     if name == "mix":
         return "ALL RATIONAL CHECKS PASSED" in result["stdout"] and "1815/4924" in result["stdout"]
     if name == "cache":
