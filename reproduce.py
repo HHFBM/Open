@@ -9,11 +9,18 @@ import subprocess
 import sys
 
 BASE = Path(__file__).resolve().parent
-CHECKS = ("compat", "branch", "fixedtime", "pilotclock", "deadline", "envelope")
+CHECKS = ("compat", "branch", "fixedtime", "pilotclock", "deadline", "envelope", "trigger", "robust", "matched")
 
 
 def verify(name, result):
     checks = result.get("checks", []) if isinstance(result, dict) else []
+    if name == "trigger":
+        return ([x["H"] for x in result]==list(range(4,9))
+                and [x["minDates"] for x in result]==[2,2,3,4,5])
+    if name == "matched":
+        return result["vertices_and_centers"]==12
+    if name == "robust":
+        return bool(result["stdout"]) and "outside box" in result["stdout"]
     if name == "compat":
         return (len(result)==4 and result[-1]["bestCalendar"]==2
                 and result[-1]["J"]==[] and len(result[-1]["conflicts"])==8)
@@ -45,12 +52,14 @@ def main():
     info={"utc":tag,"python":sys.version.split()[0],"node":subprocess.check_output(
           [node, "--version"],text=True).strip(),"checked":{}}
     for name in CHECKS[:1] if args.quick else CHECKS:
-        ext="py" if name=="envelope" else "cjs"
+        ext="py" if name in ("envelope","matched","robust") else "cjs"
         src=BASE/"checks"/f"check_{name}.{ext}"
         dest=work/src.name
         shutil.copyfile(src,dest)
         cmd=[sys.executable,"-B",dest.name] if ext=="py" else [node,dest.name]
         raw=subprocess.check_output(cmd,cwd=work)
+        if name=="robust":
+            raw=json.dumps({"stdout":raw.decode("utf-8")},indent=2).encode("utf-8")
         result=json.loads(raw)
         if not verify(name,result):
             raise SystemExit(f"Failed consistency check for {name}")

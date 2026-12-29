@@ -20,3 +20,11 @@ On the 42- and 54-layer calculations, upper relaxations allow unrestricted conti
 If each truncation at 1 through m of a procedure is admissible for a class with maximum rate r and all conditional future divergences are bounded by B, then the original procedure has rate at most r divided by 1−(1−r/B)^(m+1), with limit B/(m+1) at r=0. Let D be its total divergence and t_n the expected number of trials truncated at n. Only paths continuing past n can add divergence. Thus D ≤ r t_n + B(t_{n+1}−t_n) for n from zero through m. Iterating gives the claim. This requires trial-based observations. It excludes the artificial free terminal revelation used in other upper bounds.
 
 For a deadline k every single-revision procedure cut at k+2 trials can be implemented. A remaining decision after trial k can either revise now or use the opportunity after trial k+1, then retain the original last action if needed. These sufficient truncation bounds can be conservative.
+
+## Additional exact checks
+
+Run the full suite to include all three comparisons below.
+
+- `check_trigger.cjs` checks horizons four through eight. Short rules match optimal timing in these examples while retaining optimized stopping and suffix choices. At eight trials any optimal menu must include dates three through seven. A short trigger does not imply a small menu.
+- `check_robust.py` checks two exploratory uncertainty sets at horizon four. At radius 0.001 contingent timing strictly improves the robust rate. At radius 0.005 the best preset and contingent rates coincide. This perturbation also changes marginal signals. The result does not isolate dependence alone or establish a general transition point.
+- `check_matched.py` checks a separate nine-type control by exact rational arithmetic. It fixes both marginals, the outcome distribution of one paired trial, and the absolute gain distribution across groups. A directed third-order event still separates the groups. Timing gains for this control remain unverified.
