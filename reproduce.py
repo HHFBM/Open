@@ -11,10 +11,15 @@ import sys
 BASE = Path(__file__).resolve().parent
 CHECKS = ("compat", "branch", "fixedtime", "pilotclock", "deadline", "envelope", "trigger", "robust", "matched",
           "transfer", "increment", "gridrobust", "even", "compile", "complement", "clock", "phase", "interior", "mix", "cache", "frontier", "twobatch", "joint",
-          "blocks", "timing", "blind")
+          "blocks", "timing", "blind", "paid")
 
 
 def verify(name, result):
+    if name=="paid":
+        return (result["trees"]==722 and len(result["rows"])==9
+                and result["rows"][6]["full"]["saving_pct"][0]>65
+                and result["threshold"]["untrusted"]["saving_pct"][1]<1e-14
+                and result["threshold"]["aux_share_lower_bound"]>0.65)
     if name=="blocks":
         return ([x["H"] for x in result]==list(range(3,11))
                 and all(x["k1"]["size"]==2*x["H"] for x in result)
@@ -100,7 +105,7 @@ def main():
     info={"utc":tag,"python":sys.version.split()[0],"node":subprocess.check_output(
           [node, "--version"],text=True).strip(),"checked":{}}
     for name in CHECKS[:1] if args.quick else CHECKS:
-        ext="py" if name in ("envelope","matched","robust","increment","gridrobust","even","clock","interior","mix","cache","timing","blind") else "cjs"
+        ext="py" if name in ("envelope","matched","robust","increment","gridrobust","even","clock","interior","mix","cache","timing","blind","paid") else "cjs"
         src=BASE/"checks"/f"check_{name}.{ext}"
         dest=work/src.name
         shutil.copyfile(src,dest)
