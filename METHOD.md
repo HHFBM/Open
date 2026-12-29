@@ -27,4 +27,13 @@ Run the full suite to include all three comparisons below.
 
 - `check_trigger.cjs` checks horizons four through eight. Short rules match optimal timing in these examples while retaining optimized stopping and suffix choices. At eight trials any optimal menu must include dates three through seven. A short trigger does not imply a small menu.
 - `check_robust.py` checks two exploratory uncertainty sets at horizon four. At radius 0.001 contingent timing strictly improves the robust rate. At radius 0.005 the best preset and contingent rates coincide. This perturbation also changes marginal signals. The result does not isolate dependence alone or establish a general transition point.
-- `check_matched.py` checks a separate nine-type control by exact rational arithmetic. It fixes both marginals, the outcome distribution of one paired trial, and the absolute gain distribution across groups. A directed third-order event still separates the groups. Timing gains for this control remain unverified.
+- `check_matched.py` checks a separate nine-type control by exact rational arithmetic. It fixes both marginals, the outcome distribution of one paired trial, and the absolute gain distribution across groups. A directed third-order event still separates the groups.
+
+## Feedback, intervention and uncertainty
+
+- `check_transfer.cjs` freezes the initially constructed timing rules and changes the middle success probability to 0.40 and 0.60. These two target sets are reflections, not independent replicates. Reoptimizing stopping and the replacement suffix does not always rescue a frozen timing rule.
+- `check_increment.py` audits the value of delaying a deadline one step at a fixed price. The reference and modified policy can have different surviving histories. Checking only the reference prefix can report zero when reoptimization has positive value. Values refer to net information at a given price, not information rates.
+- `check_gridrobust.py` uses the matched nine-cell family from `check_matched.py`. A randomized mirror pair attains the center rate simultaneously for the indicated odd perturbations. At depth four the center-optimal contingent trees have nonzero calibration offsets of opposite signs. This is a statement about a design for one instance, not the necessity of using randomization across multiple instances.
+- `check_even.py` uses a common four-by-four base. Two alternative perturbations of total variation 0.024 preserve the complete one-arm marginals, the paired outcome law, absolute gains and the target prevalence. The odd perturbation leaves the best robust four-trial rate unchanged by symmetry. The even perturbation strictly lowers both rates, including when both perturbations are allowed. The additional files import the earlier exact arithmetic routines in the same run directory.
+
+All checks are mathematical constructions. No benchmark performance or broad superiority is inferred.

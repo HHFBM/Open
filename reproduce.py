@@ -9,11 +9,20 @@ import subprocess
 import sys
 
 BASE = Path(__file__).resolve().parent
-CHECKS = ("compat", "branch", "fixedtime", "pilotclock", "deadline", "envelope", "trigger", "robust", "matched")
+CHECKS = ("compat", "branch", "fixedtime", "pilotclock", "deadline", "envelope", "trigger", "robust", "matched",
+          "transfer", "increment", "gridrobust", "even")
 
 
 def verify(name, result):
     checks = result.get("checks", []) if isinstance(result, dict) else []
+    if name == "transfer":
+        return len(result)==5 and all(len(case["targets"])==2 for case in result)
+    if name == "increment":
+        return "PASS deterministic audit." in result["stdout"]
+    if name == "gridrobust":
+        return "ALL EXACT CHECKS PASSED" in result["stdout"]
+    if name == "even":
+        return "PASS matched odd and even perturbation checks" in result["stdout"]
     if name == "trigger":
         return ([x["H"] for x in result]==list(range(4,9))
                 and [x["minDates"] for x in result]==[2,2,3,4,5])
@@ -52,13 +61,13 @@ def main():
     info={"utc":tag,"python":sys.version.split()[0],"node":subprocess.check_output(
           [node, "--version"],text=True).strip(),"checked":{}}
     for name in CHECKS[:1] if args.quick else CHECKS:
-        ext="py" if name in ("envelope","matched","robust") else "cjs"
+        ext="py" if name in ("envelope","matched","robust","increment","gridrobust","even") else "cjs"
         src=BASE/"checks"/f"check_{name}.{ext}"
         dest=work/src.name
         shutil.copyfile(src,dest)
         cmd=[sys.executable,"-B",dest.name] if ext=="py" else [node,dest.name]
         raw=subprocess.check_output(cmd,cwd=work)
-        if name=="robust":
+        if name in ("robust","gridrobust","even","increment"):
             raw=json.dumps({"stdout":raw.decode("utf-8")},indent=2).encode("utf-8")
         result=json.loads(raw)
         if not verify(name,result):
