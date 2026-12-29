@@ -10,11 +10,20 @@ import sys
 
 BASE = Path(__file__).resolve().parent
 CHECKS = ("compat", "branch", "fixedtime", "pilotclock", "deadline", "envelope", "trigger", "robust", "matched",
-          "transfer", "increment", "gridrobust", "even", "compile", "complement", "clock", "phase", "interior")
+          "transfer", "increment", "gridrobust", "even", "compile", "complement", "clock", "phase", "interior", "mix", "cache", "frontier", "twobatch")
 
 
 def verify(name, result):
     checks = result.get("checks", []) if isinstance(result, dict) else []
+    if name == "mix":
+        return "ALL RATIONAL CHECKS PASSED" in result["stdout"] and "1815/4924" in result["stdout"]
+    if name == "cache":
+        return "ALL EXACT CHECKS PASSED" in result["stdout"] and "causal optimum 3" in result["stdout"]
+    if name == "frontier":
+        return (len(result["rows"])==24 and result["rows"][15]["adaptive"]["budgets"]==[6,5,4,3]
+                and result["rows"][15]["calendar"]["budgets"]==[7,6,5,3])
+    if name == "twobatch":
+        return [v["rateTimes1e12Floor"] for v in result]==[96186620569,113872211824]
     if name == "phase":
         return (len(result["rows"])==28 and result["trees"]==1048418
                 and result["rows"][2]["counts"][1]["exact"]=="704605229/797256400")
@@ -75,13 +84,13 @@ def main():
     info={"utc":tag,"python":sys.version.split()[0],"node":subprocess.check_output(
           [node, "--version"],text=True).strip(),"checked":{}}
     for name in CHECKS[:1] if args.quick else CHECKS:
-        ext="py" if name in ("envelope","matched","robust","increment","gridrobust","even","clock","interior") else "cjs"
+        ext="py" if name in ("envelope","matched","robust","increment","gridrobust","even","clock","interior","mix","cache") else "cjs"
         src=BASE/"checks"/f"check_{name}.{ext}"
         dest=work/src.name
         shutil.copyfile(src,dest)
         cmd=[sys.executable,"-B",dest.name] if ext=="py" else [node,dest.name]
         raw=subprocess.check_output(cmd,cwd=work)
-        if name in ("robust","gridrobust","even","increment","clock","interior"):
+        if name in ("robust","gridrobust","even","increment","clock","interior","mix","cache"):
             raw=json.dumps({"stdout":raw.decode("utf-8")},indent=2).encode("utf-8")
         result=json.loads(raw)
         if not verify(name,result):
