@@ -161,3 +161,24 @@ Run `python -B checks/check_small.py` with the standard library and assertions e
 Read one label at a time until the first positive or a cap. For KL from the first law to the second, the caps 7, 8 and 8 attain the best information per expected label even among unrestricted sequential policies. In reverse the optimal caps are 8, 11 and 12. For each direction, a fully charged batch rule that stops buying after a positive batch and a rule allowing up to two positives can both implement the same optimum. No free labels are included.
 
 The certificate prices reads at the exact ratio of the proposed rule. Outward rational bounds check the signs of the optimal continuation values at all reachable nonterminal decisions after the initial read. Other states use the unrestricted recursion. At the root the proposed ratio gives zero surplus by algebra. The reverse rate at the forward cap also exceeds the forward optimum in all three cases. This determines the leading worst-case expected cost as error goes to zero. It does not establish equal finite costs at error 0.05.
+
+## A finite budget for the matched directional example
+
+All new checks use the two triples of latent success probabilities A and B with equal mass inside each triple. A contains (0.05,0.95), (0.50,0.05), (0.95,0.50). B complements both coordinates of each pair. Each fresh scene independently uses A with probability t and B otherwise. The two classes have t at least 0.9 and t at most 0.1. The fraction with a success probability gain of at least 0.60 is t/3.
+
+A scene allows at most ten trials with independent disturbances conditional on the latent pair. Only requested bits are visible. The evaluator can discard a scene and use all remaining budget on fresh scenes, with no return to a discarded scene. Each trial costs one. A final binary answer is mandatory. A revision replaces a pending test order after a result. A revisit is running R after previously running R and then T in the same scene. No switch fee is charged. These are deterministic calculations on a constructed family.
+
+Run from the repository root with Python 3.10+ and NumPy 1.26 on a compatible Python version. Keep assertions enabled.
+
+```sh
+python -B checks/check_budget_risk.py 128 45 0 p pn 1n 1 fn f
+python -B checks/check_lower_independent.py
+python -B checks/check_fusion_policy.py build policy.json
+python -B checks/check_fusion_policy.py verify policy.json
+```
+
+Use a fresh output path for build. Verification alone needs only the Python standard library. The output policy is for this constructed family. The online interface is a callback and is not invoked by the checks.
+
+* In mode 0, a new order can be chosen at each scene boundary using all past data. Mode p chooses a revision date at that boundary and can replace the remaining order on that date. Mode 1 chooses the date using within-scene results. Mode f is unrestricted within the scene. Suffix n forbids revisiting R. All modes can stop early and transfer the unspent budget. For a 5% risk in each direction the minimum guaranteed total trial budgets are 45 (0), 43 (p and pn), and 42 (1n, 1, fn and f). These are worst-case caps, not differences in mean cost or elapsed time.
+* The primary lower bound interpolates a concave Bayes risk function at the endpoint pair using integer rounding down. The independent lower bound uses odds and the complement symmetry. It rules out total budgets 44, 42 and 41 for modes 0, p and f respectively. Upper bounds use the same chosen decision tree at both ends of each class. The class maximum is taken at the scene boundary after summing all terminal paths. The whole test is symmetrized by one fair bit that complements every response and exchanges the final answers. The exported 1n policy has error at most 0.049226814 on either side. The separate verifier checks the actual tree, including early exits, edits and action order, without the planning grid.
+* `python -B checks/check_fusion.py` is an auxiliary diagnostic. It optimizes within a stricter family of two-sided evidence multipliers whose geometric mean grows at every scene. Its sufficient cost cap can be much larger than the direct risk optimum. Its revisit requirements apply only within that certificate family. Its per-scene mirror is unrelated to the whole-test reflection of the finite-budget policy.
