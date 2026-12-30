@@ -188,3 +188,15 @@ Use a fresh output path for build. Verification alone needs only the Python stan
 Run `python -B checks/check_active.py` with assertions enabled. The program evaluates Bernoulli predictive variance and one-step or three-step information gain about the two boundary populations. The three-step policy replans after every bit. At ties each control prefers the less queried action, then T. The rounded posterior menu chooses when to leave a scene. At a scene boundary the policy can also issue a final answer. All policies use one fair reflection bit for the entire test.
 
 With the specified implementation, the first certified caps on a sweep through 64 calls are 45, 43 and 42, respectively. In particular, the rolling three-step policy attains the same 42-call cap as the one-revision policy. It can revise at every step and can revisit R. Bounds in this check describe these particular controls. They do not exclude other policies using the same acquisition scores. Floating-point scores select the actions. Integer envelopes separately bound the errors of the selected actions.
+
+### Arm labels and a change of population
+
+Both checks use Python and NumPy with assertions enabled. Each scene has one latent pair of success probabilities. The scene cap is ten. Unused calls move to a new independent scene. The output uses integer risk numerators.
+
+```sh
+python -B checks/check_labelled.py 256 68
+python -B checks/check_cross_family.py 1024
+```
+
+* The labelled control commits to one paid observation before an independent fair coin chooses the arm. It receives the arm identity and the result, and can then stop, stay or change scenes. For the original family the minimum total cap is 53. The endpoint lower bound exceeds 5% at 52, and a common rule bounds both errors by 5% at 53. A prearranged arm sequence with optional stopping already needs only 45, so the whole difference cannot be attributed to feedback.
+* The cross-family check takes the high law 0.90 A + 0.10 C and the low law 0.10 A + 0.82 C + 0.04 D + 0.04 E. The extra atoms are D = (0.80, 0.80) and E = (0.20, 0.65) in T, R order. At 44 calls, even with immediate feedback and free choice of arm, the equal-prior lower bound is 13548214 / 268435456. A single test required to cover this pair must therefore budget at least 45 calls. This calculation provides a necessary condition only.
